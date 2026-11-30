@@ -1,0 +1,72 @@
+# Deploy oficial (VPS): Caddy (HTTPS) -> API; PostgreSQL interno; Mosquitto público com senha.
+# Uso, a partir desta pasta:  cp .env.exemplo .env  (preencha)  &&  docker compose up -d --build
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DB:-tcc_itbi}
+      POSTGRES_USER: ${PG_USER:-tcc}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?defina PG_PASSWORD no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-tcc} -d ${PG_DB:-tcc_itbi}"]
+      interval: 5s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    environment:
+      MQTT_USUARIO: ${MQTT_USUARIO:?defina MQTT_USUARIO no .env}
+      MQTT_SENHA: ${MQTT_SENHA:?defina MQTT_SENHA no .env}
+    # Gera o arquivo de senhas a partir do .env a cada início (nunca fica versionado).
+    entrypoint: ["/bin/sh", "-c", "umask 077 && mosquitto_passwd -c -b /mosquitto/data/senhas \"$$MQTT_USUARIO\" \"$$MQTT_SENHA\" && chown mosquitto:mosquitto /mosquitto/data/senhas && exec mosquitto -c /mosquitto/config/mosquitto.conf"]
+    ports:
+      - "${MQTT_PORTA_PUBLICA:-1883}:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqttdata:/mosquitto/data
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    env_file: .env
+    environment:
+      PG_HOST: postgres
+      PG_PORTA: "5432"
+      MQTT_HOST: mosquitto
+      MQTT_PORTA: "1883"
+      COOKIE_SEGURO: "1"
+      BRONZE_DIR: /app/data/bronze
+    volumes:
+      - bronze:/app/data/bronze
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  mqttdata:
+  bronze:
+  caddy_data:
+  caddy_config:

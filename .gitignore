@@ -16,3 +16,4 @@ codigo_inicial/
 .DS_Store
 frontend/node_modules/
 frontend/dist/
+deploy/.env
