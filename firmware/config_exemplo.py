@@ -1,11 +1,12 @@
 # Copie para config.py (não versionado) e ajuste para cada ESP32.
-WIFI_SSID = "minha-rede"
+WIFI_SSID = "minha-rede"      # rede 2,4 GHz (ex.: roteador do celular)
 WIFI_SENHA = "minha-senha"
 
-MQTT_HOST = "192.168.0.10"   # IP do computador que roda o Mosquitto
-MQTT_PORTA = 1884            # porta do host definida no docker-compose (.env MQTT_PORTA)
-MQTT_USUARIO = None
-MQTT_SENHA = None
+# Broker MQTT na AWS, com TLS (o main.py valida o servidor com /quadra-ca.der).
+MQTT_HOST = "203.0.113.7.sslip.io"   # domínio do servidor (precisa bater com o certificado)
+MQTT_PORTA = 8883
+MQTT_USUARIO = "tcc"         # MQTT_USUARIO do deploy/.env do servidor
+MQTT_SENHA = "troque"        # MQTT_SENHA do deploy/.env do servidor
 PREFIXO = "tcc"
 
 NO_ID = "esp32-01"           # esp32-01, esp32-02 ou esp32-03

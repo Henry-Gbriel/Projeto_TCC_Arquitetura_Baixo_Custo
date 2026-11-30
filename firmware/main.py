@@ -60,8 +60,17 @@ def ao_receber(topico, mensagem):
 
 
 def conectar_mqtt():
+    import ntptime
+    import ssl
+
+    ntptime.settime()
+    contexto = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    contexto.verify_mode = ssl.CERT_REQUIRED
+    with open("/quadra-ca.der", "rb") as certificado:
+        contexto.load_verify_locations(cadata=certificado.read())
+
     cliente = MQTTClient(config.NO_ID, config.MQTT_HOST, port=config.MQTT_PORTA,
-                         user=config.MQTT_USUARIO, password=config.MQTT_SENHA, keepalive=30)
+                         user=config.MQTT_USUARIO, password=config.MQTT_SENHA, keepalive=30, ssl=contexto)
     cliente.set_callback(ao_receber)
     cliente.set_last_will(TOPICO_ESTADO, estado_json("offline"), retain=True, qos=1)
     tela.mostrar("conectando")
