@@ -81,6 +81,21 @@ export const CONTEUDO = {
       link: ["Datasheet da LRS-35 (Mean Well)", "https://meanwell.lri.com.br/docs/datasheets/lrs/lrs-35-spec.pdf"],
     },
     {
+      id: "pzem", foto: "foto_pzem.jpg", nome: "Medidor PZEM-004T", qtd: 1, papel: "O medidor",
+      texto: "Fica na entrada da fonte e mede o consumo do cluster inteiro (placas, displays e perdas da fonte). " +
+        "O anel preto é o sensor de corrente; com a tensão da tomada, o PZEM calcula a potência e a energia.",
+      specs: ["PZEM-004T v3.0 · 100 A, TC externo", "Tensão 80–260 V · 0,1 V", "Potência 0,1 W · energia 1 Wh",
+        "Frequência e fator de potência", "Modbus-RTU (TTL, 9600 baud)"],
+      link: ["Biblioteca e documentação (PZEM004Tv30)", "https://github.com/mandulaj/PZEM-004T-v30"],
+    },
+    {
+      id: "nodemcu", foto: "foto_nodemcu.jpg", nome: "NodeMCU V3 (ESP8266)", qtd: 1, papel: "O leitor do medidor",
+      texto: "Lê o PZEM a cada segundo e publica as medições no Mosquitto. A API cruza esses horários com o início " +
+        "e o fim de cada execução para chegar a Wh por execução e Wh por mil registros.",
+      specs: ["ESP8266 · 80 MHz", "Wi-Fi 2,4 GHz", "PZEM em D5/D6 (serial em software)", "Arduino + PubSubClient (MQTT/TLS)"],
+      link: ["Datasheet do ESP8266 (Espressif)", "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"],
+    },
+    {
       id: "protoboard", foto: "protoboard.png", nome: "Mini protoboard", qtd: 3, papel: "As ligações",
       texto: "Distribui a alimentação e liga o display a cada ESP32 sem solda.",
       specs: ["[MODELO]"],
@@ -90,7 +105,7 @@ export const CONTEUDO = {
   tecnologias: [
     ["Dados · leitura", [["Py", "Python 3.12"], ["Op", "openpyxl (leitura em streaming)"], ["Bs", "Requests + BeautifulSoup (coleta)"]]],
     ["Banco de dados", [["Pg", "PostgreSQL"], ["Al", "Alembic"], ["Ps", "psycopg 3"]]],
-    ["Mensageria · firmware", [["Mq", "Mosquitto (MQTT)"], ["Mp", "MicroPython + umqtt"]]],
+    ["Mensageria · firmware", [["Mq", "Mosquitto (MQTT)"], ["Mp", "MicroPython + umqtt"], ["Ar", "Arduino (ESP8266 + PZEM)"]]],
     ["API", [["Fa", "FastAPI + Uvicorn"]]],
     ["Front-end", [["Re", "React + Vite"], ["Ts", "TypeScript"], ["Rc", "Recharts"]]],
     ["Infraestrutura", [["Dc", "Docker Compose"], ["Gh", "GitHub"], ["Ub", "Ubuntu Linux"]]],

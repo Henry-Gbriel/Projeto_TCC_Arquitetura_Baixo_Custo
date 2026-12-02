@@ -98,3 +98,21 @@ export function baixarCsv(nome: string, linhas: (string | number | null)[][]) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/** Energia em Wh com a unidade que deixa o número legível: execuções curtas gastam frações de mWh. */
+export function energia(wh: number | null | undefined): string {
+  if (wh == null) return "—";
+  const a = Math.abs(wh);
+  if (a >= 1000) return `${numero(wh / 1000, 3)} kWh`;
+  if (a >= 1) return `${numero(wh, 3)} Wh`;
+  if (a >= 0.001) return `${numero(wh * 1000, 3)} mWh`;
+  return `${numero(wh * 1e6, 2)} µWh`;
+}
+
+/** Custo de energia em R$. Valores de uma execução são frações de centavo: mostra 3 algarismos significativos. */
+export function custoEnergia(rs: number | null | undefined): string {
+  if (rs == null) return "—";
+  if (rs === 0) return "R$ 0,00";
+  if (Math.abs(rs) >= 0.01) return `R$ ${numero(rs, 2)}`;
+  return `R$ ${new Intl.NumberFormat("pt-BR", { maximumSignificantDigits: 3 }).format(rs)}`;
+}

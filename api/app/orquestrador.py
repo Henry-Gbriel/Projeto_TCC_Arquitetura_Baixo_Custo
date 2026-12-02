@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
 
-from . import config, db, gold
+from . import config, db, energia, gold
 from .canonico import COLUNAS
 
 log = logging.getLogger("orquestrador")
@@ -36,10 +36,13 @@ class Orquestrador:
         self._thread: threading.Thread | None = None
         self.conectado = False
         self.gold_desatualizada = False         # alguma execução concluiu desde a última atualização
+        self.estimador = energia.Estimador() if config.ENERGIA_ESTIMADA else None
         p = config.MQTT_PREFIXO
         self.topico_tarefa = p + "/nos/{}/tarefa"
         self.topico_resultados = p + "/resultados"
         self.topico_estado = p + "/nos/+/estado"
+        self.topico_energia_leitura = p + "/energia/+/leitura"   # medidor PZEM (ESP8266)
+        self.topico_energia_estado = p + "/energia/+/estado"
         self.cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config.MQTT_CLIENT_ID,
                                    clean_session=True)
         if config.MQTT_USUARIO:
@@ -74,7 +77,8 @@ class Orquestrador:
             log.error("Falha ao conectar ao broker: %s", reason_code)
             return
         self.conectado = True
-        cliente.subscribe([(self.topico_resultados, 1), (self.topico_estado, 1)])
+        cliente.subscribe([(self.topico_resultados, 1), (self.topico_estado, 1),
+                           (self.topico_energia_leitura, 0), (self.topico_energia_estado, 1)])
         log.info("Conectado ao broker %s:%s", config.MQTT_HOST, config.MQTT_PORTA)
 
     def _on_disconnect(self, cliente, userdata, flags, reason_code, properties):
@@ -87,18 +91,33 @@ class Orquestrador:
             try:
                 item = self.fila.get(timeout=INTERVALO_TICK_S)
                 self._tratar_item(item)
+                self._marcar_ocupados()
                 while True:  # drena o que já chegou antes do próximo tick
                     self._tratar_item(self.fila.get_nowait())
+                    self._marcar_ocupados()
             except queue.Empty:
                 pass
             except Exception:
                 log.exception("Erro no laço do orquestrador")
+            self._marcar_ocupados()
             if time.monotonic() >= proximo_tick:
                 proximo_tick = time.monotonic() + INTERVALO_TICK_S
                 try:
                     self.tick()
                 except Exception:
                     log.exception("Erro no tick do orquestrador")
+                self._marcar_ocupados()
+                try:
+                    if self.estimador:
+                        self.estimador.gravar_se_vencido(datetime.now(timezone.utc))
+                except Exception:
+                    log.exception("Erro ao gravar a energia estimada")
+
+    def _marcar_ocupados(self) -> None:
+        """Nó ocupado = tem lote em voo (do envio da tarefa até o último resultado ou o timeout)."""
+        if self.estimador:
+            self.estimador.atualizar({p["no_id"] for p in self.pendentes.values() if p.get("no_id")},
+                                     datetime.now(timezone.utc))
 
     def _tratar_item(self, item) -> None:
         if item[0] != "mqtt":
@@ -115,6 +134,11 @@ class Orquestrador:
             self.tratar_resultado(msg, recebido_em)
         elif len(partes) == 4 and partes[1] == "nos" and partes[3] == "estado":
             self.tratar_estado(partes[2], msg)
+        elif len(partes) == 4 and partes[1] == "energia" and isinstance(msg, dict):
+            if partes[3] == "leitura":
+                energia.registrar_leitura(partes[2], msg, recebido_em)
+            elif partes[3] == "estado":
+                energia.registrar_estado(partes[2], msg, recebido_em)
 
     # ------------------------------------------------------------------ nós
     def no_disponivel(self, no_id: str) -> bool:

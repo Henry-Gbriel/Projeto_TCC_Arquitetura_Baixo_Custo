@@ -192,3 +192,79 @@ export interface DetalheExecucao extends Execucao {
   lotes: { id: string; numero: number; no_id: string | null; estado: string; total: number; feitos: number; tentativas: number }[];
   eventos_recentes: { tipo: string; lote_id: string | null; no_id: string | null; detalhe: Record<string, unknown>; criado_em: string }[];
 }
+
+// ---------------------------------------------------------------- medidor de energia (PZEM-004T)
+export interface LeituraEnergia {
+  recebido_em: string;
+  seq: number | null;
+  tensao_v: number | null;
+  corrente_a: number | null;
+  potencia_w: number | null;
+  energia_wh: number | null;
+  frequencia_hz: number | null;
+  fator_potencia: number | null;
+  alarme: boolean | null;
+  limite_alarme_w: number | null;
+  espiras: number;
+  rssi: number | null;
+  nos_ocupados: string[] | null;   // só no medidor estimado
+}
+
+export interface MedidorEnergia {
+  medidor_id: string;
+  estado: string;
+  online: boolean;
+  simulado: boolean;
+  segundos_sem_contato: number;
+  detalhe: Record<string, unknown>;
+  ultima: LeituraEnergia | null;
+  serie: { t: string; potencia_w: number; nos_ocupados: number | null }[];
+  energia_janela_wh: number;
+  custo_janela_rs: number | null;
+  custo_acumulado_rs: number | null;
+}
+
+export interface EnergiaAoVivo {
+  agora: string;
+  janela_min: number;
+  passo_s: number;
+  tarifa_kwh: number;
+  medidores: MedidorEnergia[];
+}
+
+export interface EnergiaMedidorExecucao {
+  medidor_id: string;
+  simulado: boolean;
+  espiras: number;
+  amostras: number;
+  cobertura: number | null;
+  energia_wh: number;
+  estimado: boolean;
+  custo_rs: number | null;
+  custo_por_mil_registros_rs: number | null;
+  nos_ocupados_medio: number | null;
+  wh_por_mil_registros: number | null;
+  joules_por_registro: number | null;
+  potencia_media_w: number | null;
+  potencia_min_w: number | null;
+  potencia_max_w: number | null;
+  tensao_media_v: number | null;
+  corrente_media_a: number | null;
+  frequencia_media_hz: number | null;
+  fator_potencia_medio: number | null;
+  energia_contador_wh: number | null;
+  potencia_repouso_w: number | null;
+  energia_acima_repouso_wh: number | null;
+}
+
+export interface EnergiaExecucao {
+  execucao_id: string;
+  status: string;
+  registros: number;
+  inicio: string | null;
+  fim: string | null;
+  duracao_s: number;
+  sobreposta: boolean;
+  repouso_sobreposto: boolean;
+  medidores: EnergiaMedidorExecucao[];
+}

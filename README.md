@@ -15,12 +15,14 @@ api/app/
   execucoes.py     seleção de abas, leitura e montagem de lotes de 10
   orquestrador.py  MQTT, distribuição, timeouts, reenvio, reatribuição, idempotência, recuperação
   gold.py          indicadores, métricas, consulta pública do preço do m² e status do cluster
+  energia.py       leituras do medidor de energia (PZEM) e energia por execução
   auth.py          login do painel (usuários no Postgres, scrypt, cookie assinado)
   main.py          rotas da API; serve o build do front-end em /
 api/migracoes/    migrações Alembic do PostgreSQL (SQL puro; alembic.ini na raiz)
 frontend/          site "quadra" (React + Vite + TypeScript + Recharts), telas de documento/v1/project-fron-end
 firmware/          MicroPython do ESP32: main.py, regras.py, tela.py (OLED), config_exemplo.py
-scripts/           extrair_fixtures.py, simulador_no.py (testes sem hardware)
+firmware_energia/  Arduino do NodeMCU V3 (ESP8266) que lê o PZEM-004T e publica o consumo
+scripts/           extrair_fixtures.py, simulador_no.py e simulador_pzem.py (testes sem hardware)
 tests/             regras, leitor, integração (Postgres+Mosquitto), MicroPython real via Docker
 ```
 
@@ -59,13 +61,13 @@ Fluxo típico:
 | --- | --- | --- |
 | `#/` | Página inicial, com um exemplo calculado ao vivo | público |
 | `#/consulta` → `#/resultado` | Busca com filtros e resultado (preço do m², variação, série trimestral, tipos, ruas, CSV) | público |
-| `#/cluster` | Sala das máquinas: nós, fila, vazão e log (`GET /cluster`, a cada 2 s) | público |
+| `#/cluster` | Sala das máquinas: nós, consumo de energia ao vivo, fila, vazão e log (`GET /cluster` e `GET /energia`, a cada 2 s) | público |
 | `#/sobre` | Componentes, tecnologias, equipe (textos em `frontend/src/conteudo.ts`) | público |
-| `#/login` → `#/painel` | Coleta, upload, execuções, lotes, indicadores, métricas, registros | **login** |
+| `#/login` → `#/painel` | Medidor de energia, coleta, upload, execuções, lotes, energia por execução, indicadores, métricas, registros | **login** |
 
 As rotas que alteram dados ou mostram a operação (`/arquivos`, `/fontes`, `/coletas`, `/execucoes/*`,
 `/gold/atualizar`) exigem a sessão do painel (cookie HttpOnly assinado; defina `SESSAO_SEGREDO` no `.env`
-para a sessão sobreviver a reinícios). `/consulta/*`, `/cluster` e `/nos` são abertas e só leem.
+para a sessão sobreviver a reinícios). `/consulta/*`, `/cluster`, `/nos` e `/energia` são abertas e só leem.
 
 A consulta usa a view materializada `gold_transacoes` (migração 0003): compras e vendas deduplicadas
 entre execuções, área ≥ 10 m² e preço entre R$ 500 e R$ 60.000/m². Ela é recalculada sozinha quando uma
@@ -95,11 +97,57 @@ compose aceita conexões anônimas (rede de laboratório); veja `infra/mosquitto
 | `tcc/nos/{no_id}/tarefa` | orquestrador → nó, 1 registro por mensagem, sem retain | 1 |
 | `tcc/resultados` | nó → orquestrador | 1 |
 | `tcc/nos/{no_id}/estado` | nó → orquestrador, retido; LWT `offline` | 1 |
+| `tcc/energia/{medidor_id}/leitura` | medidor (ESP8266) → API, a cada ~1 s | 0 |
+| `tcc/energia/{medidor_id}/estado` | medidor → API, retido; LWT `offline` | 1 |
 
 A tarefa leva `dados` (28 colunas como texto, sem limpeza) e `tipos` (tipo da célula de origem:
 `n` número, `s` texto, `d` data). É assim que o nó sabe que um CEP `5662000` veio de uma célula numérica
 e pode recuperar o zero inicial; um CEP textual incompleto é sinalizado. A resposta traz
 `dados_tratados`, `erros` (`campo`, `motivo`, `valor_original`), `duracao_us`, `mem_livre` e `versao_regras`.
+
+## Energia do cluster (estimada; medidor PZEM opcional)
+
+**Hoje os dados de energia são simulados.** Sem o medidor físico, o orquestrador estima o consumo
+(`ENERGIA_ESTIMADA=1`, padrão):
+
+1. **Nó ocupado:** do envio do lote até o último resultado ou o timeout. Esse intervalo inclui a comunicação.
+2. **Potência**, a cada `ENERGIA_AMOSTRA_S` (1 s): `ENERGIA_BASE_W + ENERGIA_POR_NO_W × nós ocupados`, usando a
+   média de nós ocupados no intervalo. Exemplo: 3 W + 0,5 W × 2 nós = 4 W.
+3. **Energia:** soma de `W × segundos ÷ 3600`. **Custo:** `Wh ÷ 1000 × TARIFA_KWH` (R$/kWh).
+
+As amostras vão para `medicoes_energia` como o medidor `estimado`, com `simulado = true`, `nos_ocupados` e
+`segundos_ocupados` (migração 0005). Assim, energia por execução, painel ao vivo e custo funcionam igual
+para dados estimados e medidos. Os valores padrão (3 W, 0,5 W, R$ 0,80/kWh) são **exemplos de configuração**.
+O painel marca tudo como estimativa.
+
+### Medidor físico (NodeMCU V3 + PZEM-004T v3.0), quando instalado
+
+Um PZEM-004T v3.0 (100 A, anel externo) fica na entrada da fonte e mede o cluster inteiro: os três ESP32,
+os displays e as perdas da fonte. Um NodeMCU V3 (ESP8266, firmware Arduino em `firmware_energia/`) lê o
+PZEM a cada segundo e publica:
+- tensão, corrente, potência, energia acumulada, frequência e fator de potência;
+- o estado do alarme e o limite do alarme;
+- o RSSI do Wi-Fi.
+
+Ligação, gravação e formato da mensagem estão em `firmware_energia/README.md`.
+
+- **Gravação:** a API grava cada leitura em `medicoes_energia` (migração 0004) com o horário de **chegada**,
+  o mesmo relógio de `iniciado_em`/`concluido_em` das execuções.
+- **`GET /execucoes/{id}/energia`:** integra a potência entre o início e o fim da execução (trapézio) e devolve:
+  - Wh da execução, Wh por mil registros e J por registro;
+  - potência média, mínima e máxima;
+  - tensão, corrente, frequência e fator de potência médios;
+  - cobertura das leituras;
+  - potência de **repouso** (média do minuto anterior ao início) e energia **acima do repouso**;
+  - **custo** (R$) e custo por mil registros; no medidor estimado, a média de nós ocupados.
+
+  O contador do PZEM (1 Wh de resolução) aparece só como referência. Execuções simultâneas são sinalizadas,
+  porque o medidor vê o cluster todo.
+- **`GET /energia`:** última leitura completa de cada medidor, a potência dos últimos 10 minutos, energia e
+  custo na janela e acumulados, e a tarifa.
+- **Ajustes no `.env`:** `ENERGIA_LACUNA_MAX_S` (intervalo sem leitura que deixa de ser integrado, 10 s),
+  `ENERGIA_REPOUSO_S` (60 s) e `ENERGIA_OFFLINE_S` (15 s).
+- **Sem hardware:** `scripts/simulador_pzem.py` publica leituras falsas marcadas `simulado`.
 
 ## Decisões de processamento (lado ESP32)
 
@@ -146,3 +194,9 @@ marcados como `simulado=true` no Silver. O simulador é ferramenta de teste, nã
 - Arquivos `.xls` legados (formato OLE2) seriam preservados, mas o leitor aceita apenas XLSX; os links
   2019–2021 da página atual entregam XLSX.
 - Gold é um conjunto inicial; a definição fina vem após o primeiro ciclo completo.
+- **Energia é estimada, não medida.** O modelo (base + adicional por nó ocupado) não vê a variação real de
+  consumo do Wi-Fi e da CPU, e conta como ocupado o tempo de comunicação e o de espera até um timeout.
+- **Medidor físico ainda não testado com o PZEM.** O NodeMCU gravado conectou ao broker por TLS, mas a placa
+  parou de responder antes do teste com o PZEM. A precisão do PZEM de 100 A com
+  poucos watts depende das espiras no anel. As leituras não têm limpeza automática (~86 mil linhas/dia
+  com 1 leitura/s).

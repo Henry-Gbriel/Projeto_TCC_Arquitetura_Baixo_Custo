@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { api, ErroApi, postar, type ArquivoBronze, type DetalheExecucao, type Execucao, type Usuario } from "../api";
+import { api, ErroApi, postar, type ArquivoBronze, type DetalheExecucao, type EnergiaExecucao, type Execucao, type Usuario } from "../api";
 import { Topo, usePeriodico } from "../componentes/comuns";
+import { EnergiaDaExecucao, SecaoEnergia } from "../componentes/energia";
 import { dataHora, haQuanto, hora, numero } from "../formato";
 
 const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
@@ -97,6 +98,11 @@ function Conteudo({ chamar }: { chamar: Chamar }) {
             </div>
           ))}
         </div>
+      </div>
+
+      <div style={{ display: "grid", gap: 12 }}>
+        <h2 className="titulo t-3" style={{ fontWeight: 500 }}>Medidor de <em style={{ color: "var(--suave)" }}>energia</em></h2>
+        <SecaoEnergia ms={3000} />
       </div>
 
       <div className="grade g-2" style={{ alignItems: "stretch" }}>
@@ -286,9 +292,11 @@ function Detalhe({ chamar, id, aoFechar }: { chamar: Chamar; id: string; aoFecha
   const [aba, setAba] = useState<Aba>("eventos");
   const [extra, setExtra] = useState<unknown>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [en, setEn] = useState<EnergiaExecucao | null>(null);
 
   usePeriodico(() => { chamar(() => api<DetalheExecucao>(`/execucoes/${id}`)).then((x) => x && setD(x)).catch(() => {}); }, 2000);
-  useEffect(() => { setD(null); setAba("eventos"); }, [id]);
+  usePeriodico(() => { chamar(() => api<EnergiaExecucao>(`/execucoes/${id}/energia`)).then((x) => x && x.execucao_id === id && setEn(x)).catch(() => {}); }, 3000);
+  useEffect(() => { setD(null); setEn(null); setAba("eventos"); }, [id]);
   useEffect(() => {
     setExtra(null);
     const caminho = { eventos: null, indicadores: "indicadores", metricas: "metricas", registros: "registros?por_pagina=20&somente_erros=false" }[aba];
@@ -331,6 +339,10 @@ function Detalhe({ chamar, id, aoFechar }: { chamar: Chamar; id: string; aoFecha
             style={{ width: 12, height: 12, borderRadius: 3, background: { concluido: "var(--destaque)", falhou: "var(--alerta)", atribuido: "var(--suave)", processando: "var(--suave)" }[l.estado] ?? "var(--linha)" }} />
         ))}
         {d.lotes.length >= 500 && <span className="suave" style={{ fontSize: 12 }}>(primeiros 500 lotes)</span>}
+      </div>
+      <div style={{ display: "grid", gap: 12 }}>
+        <p className="rotulo" style={{ margin: 0, fontSize: 11 }}>energia consumida pelo cluster</p>
+        {en ? <EnergiaDaExecucao e={en} /> : <div className="esqueleto" style={{ height: 90 }} />}
       </div>
       <div className="segmentado mono" style={{ maxWidth: 560 }} role="tablist">
         {(["eventos", "indicadores", "metricas", "registros"] as Aba[]).map((a) => (

@@ -130,6 +130,14 @@ Painel: <http://localhost:8010/> · Swagger: <http://localhost:8010/docs>
 .venv/bin/python scripts/simulador_no.py --id sim-01
 ```
 
+**Energia:** com `ENERGIA_ESTIMADA=1` (padrão), a própria API grava o medidor `estimado`: base + adicional por
+nó ocupado, com custo pela `TARIFA_KWH`. Não é preciso rodar nada. Para testar o caminho MQTT do medidor físico,
+há um simulador opcional do PZEM (a potência sobe enquanto os nós devolvem resultados):
+
+```bash
+.venv/bin/python scripts/simulador_pzem.py            # sim-pzem, 1 leitura/s
+```
+
 **Terminal 3: roteiro**
 
 ```bash
@@ -226,4 +234,6 @@ No DBeaver, a tabela `alembic_version` do banco `tcc_itbi` guarda a versão apli
 
 - Só XLSX é lido (`.xls` OLE2 é preservado no Bronze, mas não processado).
 - Gold é um conjunto inicial de indicadores.
+- Energia é **estimada** (base + adicional por nó ocupado), não medida. O medidor físico
+  (`firmware_energia/`, NodeMCU V3 + PZEM-004T) foi verificado só com `simulador_pzem.py`.
 - `documento/v1/como_rodar.md` ainda manda fazer `cd ~/Documentos/Projeto_TCC` (caminho antigo).

@@ -224,3 +224,54 @@ def test_indicadores_e_metricas(ambiente, orquestrador):
         assert met["por_no"][0]["registros"] == 10 and met["por_no"][0]["simulado"] is True
     finally:
         n.parar()
+
+
+def test_energia_da_execucao(ambiente, orquestrador):
+    from app import energia
+    from simulador_pzem import PzemSimulado
+    medidor = PzemSimulado("sim-pzem", config.MQTT_HOST, config.MQTT_PORTA, prefixo=config.MQTT_PREFIXO,
+                           intervalo_s=0.2, repouso_w=3.0)
+    medidor.rodar(bloquear=False)
+    n = _no("sim-energia", atraso_s=0.1)
+    try:
+        time.sleep(1.5)  # leituras antes do início (potência de repouso)
+        exec_id = _nova(ambiente, 10, ["sim-energia"])
+        assert _aguardar(exec_id)["status"] == "concluida"
+        time.sleep(0.5)
+        r = energia.energia_execucao(exec_id)
+        assert r["registros"] == 10 and r["duracao_s"] > 0
+        m = next(x for x in r["medidores"] if x["medidor_id"] == "sim-pzem")
+        assert m["simulado"] is True and m["amostras"] >= 1
+        assert m["energia_wh"] > 0 and m["cobertura"] > 0.5
+        assert 2.5 < m["potencia_media_w"] < 7
+        assert m["wh_por_mil_registros"] == pytest.approx(m["energia_wh"] / 10 * 1000, rel=1e-2)
+        vivo = energia.ao_vivo()
+        sim = next(x for x in vivo["medidores"] if x["medidor_id"] == "sim-pzem")
+        assert sim["online"] and sim["ultima"]["potencia_w"] is not None and sim["serie"]
+    finally:
+        n.parar()
+        medidor.parar()
+
+
+def test_energia_estimada_pelos_nos_ocupados(ambiente, orquestrador):
+    """Sem medidor físico: o orquestrador estima base + adicional por nó ocupado."""
+    from app import energia
+    n = _no("sim-estimada", atraso_s=0.15)
+    try:
+        time.sleep(2.5)  # amostras de repouso
+        exec_id = _nova(ambiente, 20, ["sim-estimada"])
+        assert _aguardar(exec_id)["status"] == "concluida"
+        time.sleep(1.5)
+        r = energia.energia_execucao(exec_id)
+        m = next(x for x in r["medidores"] if x["medidor_id"] == config.ENERGIA_MEDIDOR_ESTIMADO)
+        assert m["estimado"] is True and m["simulado"] is True
+        # Um nó ocupado quase o tempo todo: entre a base e base + 1 nó.
+        assert config.ENERGIA_BASE_W <= m["potencia_media_w"] <= config.ENERGIA_BASE_W + config.ENERGIA_POR_NO_W + 1e-6
+        assert m["nos_ocupados_medio"] > 0
+        assert m["custo_rs"] == pytest.approx(m["energia_wh"] / 1000 * config.TARIFA_KWH, rel=1e-3)
+        vivo = energia.ao_vivo()
+        est = next(x for x in vivo["medidores"] if x["medidor_id"] == config.ENERGIA_MEDIDOR_ESTIMADO)
+        assert est["online"] and est["ultima"]["energia_wh"] > 0 and est["custo_acumulado_rs"] > 0
+        assert vivo["tarifa_kwh"] == config.TARIFA_KWH
+    finally:
+        n.parar()

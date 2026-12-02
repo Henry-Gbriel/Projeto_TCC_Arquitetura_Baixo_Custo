@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api, type EstadoCluster, type EventoLog, type ItemEsteira, type NoCluster } from "../api";
 import { Contador, PlacaEsp32, Rodape, Topo, usePeriodico } from "../componentes/comuns";
+import { SecaoEnergia } from "../componentes/energia";
 import { haQuanto, hora, nomeProprio, numero, reais } from "../formato";
 
 const INTERVALO_MS = 2000;
@@ -108,6 +109,14 @@ export default function Cluster() {
             );
           })}
         </div>
+
+        <section style={{ marginTop: 20 }} aria-labelledby="titulo-energia">
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: 12, margin: "28px 0 16px" }}>
+            <h2 id="titulo-energia" className="titulo t-3" style={{ fontWeight: 500, fontSize: 26, margin: 0 }}>Consumo de <em style={{ color: "var(--texto)" }}>energia</em></h2>
+            <span className="suave" style={{ fontSize: 14 }}>PZEM-004T na entrada da fonte, lido por um ESP8266 a cada segundo</span>
+          </div>
+          <SecaoEnergia />
+        </section>
 
         <div className="grade" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)", marginTop: 20 }} data-quebra>
           <div className="cartao">

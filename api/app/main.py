@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import auth, bronze, coleta, config, db, execucoes, gold
+from . import auth, bronze, coleta, config, db, energia, execucoes, gold
 from .orquestrador import Orquestrador
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -111,6 +111,12 @@ def estado_cluster():
     if orquestrador:
         disponiveis |= {n for n in orquestrador.nos if orquestrador.no_disponivel(n)}
     return gold.cluster(bool(orquestrador and orquestrador.conectado), disponiveis)
+
+
+@app.get("/energia")
+def energia_ao_vivo(minutos: int = Query(10, ge=1, le=120)):
+    """Medidor de energia (PZEM-004T): estado, última leitura completa e potência dos últimos minutos."""
+    return energia.ao_vivo(minutos)
 
 
 @painel.post("/gold/atualizar", status_code=202)
@@ -289,6 +295,15 @@ def indicadores(exec_id: str):
 @painel.get("/execucoes/{exec_id}/metricas")
 def metricas(exec_id: str):
     return gold.metricas(exec_id)
+
+
+@painel.get("/execucoes/{exec_id}/energia")
+def energia_da_execucao(exec_id: str):
+    """Energia do cluster entre o início e o fim da execução: Wh, Wh por mil registros, potência, cobertura."""
+    r = energia.energia_execucao(exec_id)
+    if r is None:
+        raise HTTPException(404, "Execução não encontrada")
+    return r
 
 
 # ---------------------------------------------------------------- nós

@@ -72,5 +72,24 @@ COOKIE_SEGURO = os.environ.get("COOKIE_SEGURO", "0") == "1"
 ADMIN_USUARIO = os.environ.get("ADMIN_USUARIO") or None
 ADMIN_SENHA = os.environ.get("ADMIN_SENHA") or None
 
+# Medidor de energia (PZEM-004T + ESP8266). Intervalos entre leituras maiores que ENERGIA_LACUNA_MAX_S não
+# entram na integração (contam como falta de cobertura). ENERGIA_REPOUSO_S: janela antes do início da execução
+# usada como potência de repouso. Medidor sem mensagem por ENERGIA_OFFLINE_S aparece como offline.
+ENERGIA_LACUNA_MAX_S = float(os.environ.get("ENERGIA_LACUNA_MAX_S", "10"))
+ENERGIA_REPOUSO_S = float(os.environ.get("ENERGIA_REPOUSO_S", "60"))
+ENERGIA_OFFLINE_S = float(os.environ.get("ENERGIA_OFFLINE_S", "15"))
+
+# Energia ESTIMADA (sem medidor físico). O orquestrador considera um nó ocupado do envio do lote até o último
+# resultado (inclui a comunicação) e grava a cada ENERGIA_AMOSTRA_S uma amostra do medidor "estimado":
+#   potência = ENERGIA_BASE_W + ENERGIA_POR_NO_W × nós ocupados (média no intervalo)
+#   energia (Wh) += potência × segundos ÷ 3600;   custo (R$) = Wh ÷ 1000 × TARIFA_KWH
+# Valores padrão são exemplos: ajuste ao cluster e à tarifa da distribuidora.
+ENERGIA_ESTIMADA = os.environ.get("ENERGIA_ESTIMADA", "1") == "1"
+ENERGIA_MEDIDOR_ESTIMADO = os.environ.get("ENERGIA_MEDIDOR_ESTIMADO", "estimado")
+ENERGIA_BASE_W = float(os.environ.get("ENERGIA_BASE_W", "3.0"))
+ENERGIA_POR_NO_W = float(os.environ.get("ENERGIA_POR_NO_W", "0.5"))
+ENERGIA_AMOSTRA_S = float(os.environ.get("ENERGIA_AMOSTRA_S", "1.0"))
+TARIFA_KWH = float(os.environ.get("TARIFA_KWH", "0.80"))
+
 # Consultas públicas com menos transações que isto mostram aviso de amostra pequena.
 AMOSTRA_MINIMA = int(os.environ.get("AMOSTRA_MINIMA", "30"))
