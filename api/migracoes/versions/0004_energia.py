@@ -1,4 +1,4 @@
-"""Medidor de energia (PZEM-004T v3.0 lido por um ESP8266): estado do medidor e série de leituras.
+"""Medidor de energia (PZEM-004T v3.0 lido pelo esp32-03): estado do medidor e série de leituras.
 
 As leituras chegam por MQTT (tcc/energia/{medidor_id}/leitura). O horário usado nos cálculos é o de
 chegada na API (recebido_em), o mesmo relógio de iniciado_em/concluido_em das execuções.
@@ -28,7 +28,7 @@ def upgrade() -> None:
             id              BIGSERIAL PRIMARY KEY,
             medidor_id      TEXT NOT NULL,
             recebido_em     TIMESTAMPTZ NOT NULL,
-            seq             BIGINT,                     -- contador do ESP8266 (mostra leituras perdidas)
+            seq             BIGINT,                     -- contador do medidor (mostra leituras perdidas)
             tensao_v        NUMERIC(6, 1),              -- resolução do PZEM: 0,1 V
             corrente_a      NUMERIC(9, 4),              -- 0,001 A, já dividida pelas espiras
             potencia_w      NUMERIC(9, 2),              -- 0,1 W, já dividida pelas espiras

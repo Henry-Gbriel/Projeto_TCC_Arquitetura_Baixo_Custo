@@ -113,7 +113,7 @@ export default function Cluster() {
         <section style={{ marginTop: 20 }} aria-labelledby="titulo-energia">
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: 12, margin: "28px 0 16px" }}>
             <h2 id="titulo-energia" className="titulo t-3" style={{ fontWeight: 500, fontSize: 26, margin: 0 }}>Consumo de <em style={{ color: "var(--texto)" }}>energia</em></h2>
-            <span className="suave" style={{ fontSize: 14 }}>PZEM-004T na entrada da fonte, lido por um ESP8266 a cada segundo</span>
+            <span className="suave" style={{ fontSize: 14 }}>PZEM-004T na entrada da fonte, lido pelo esp32-03 a cada segundo</span>
           </div>
           <SecaoEnergia />
         </section>

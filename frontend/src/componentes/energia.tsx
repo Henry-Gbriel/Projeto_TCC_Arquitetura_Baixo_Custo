@@ -1,5 +1,5 @@
 // Energia do cluster: cartão ao vivo (cluster e painel) e resumo de uma execução (painel).
-// Vale para o medidor físico (PZEM-004T + ESP8266) e para o medidor "estimado", que a API calcula
+// Vale para o medidor físico (PZEM-004T lido pelo esp32-03) e para o medidor "estimado", que a API calcula
 // sem hardware: potência = base + adicional por nó ocupado.
 import { useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";

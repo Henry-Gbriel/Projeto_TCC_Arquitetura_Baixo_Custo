@@ -72,7 +72,7 @@ COOKIE_SEGURO = os.environ.get("COOKIE_SEGURO", "0") == "1"
 ADMIN_USUARIO = os.environ.get("ADMIN_USUARIO") or None
 ADMIN_SENHA = os.environ.get("ADMIN_SENHA") or None
 
-# Medidor de energia (PZEM-004T + ESP8266). Intervalos entre leituras maiores que ENERGIA_LACUNA_MAX_S não
+# Medidor de energia (PZEM-004T lido pelo esp32-03). Intervalos entre leituras maiores que ENERGIA_LACUNA_MAX_S não
 # entram na integração (contam como falta de cobertura). ENERGIA_REPOUSO_S: janela antes do início da execução
 # usada como potência de repouso. Medidor sem mensagem por ENERGIA_OFFLINE_S aparece como offline.
 ENERGIA_LACUNA_MAX_S = float(os.environ.get("ENERGIA_LACUNA_MAX_S", "10"))

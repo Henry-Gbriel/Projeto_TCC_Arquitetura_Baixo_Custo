@@ -235,5 +235,5 @@ No DBeaver, a tabela `alembic_version` do banco `tcc_itbi` guarda a versão apli
 - Só XLSX é lido (`.xls` OLE2 é preservado no Bronze, mas não processado).
 - Gold é um conjunto inicial de indicadores.
 - Energia é **estimada** (base + adicional por nó ocupado), não medida. O medidor físico
-  (`firmware_energia/`, NodeMCU V3 + PZEM-004T) foi verificado só com `simulador_pzem.py`.
+  (PZEM-004T no esp32-03, `firmware/pzem.py`) foi testado no hardware; sem ele, use `simulador_pzem.py`.
 - `documento/v1/como_rodar.md` ainda manda fazer `cd ~/Documentos/Projeto_TCC` (caminho antigo).

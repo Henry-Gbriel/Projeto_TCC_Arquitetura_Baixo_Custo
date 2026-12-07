@@ -5,7 +5,6 @@ __pycache__/
 .pytest_cache/
 data/
 firmware/config.py
-firmware_energia/config.h
 codigo_inicial/
 *.xlsx
 *.xls

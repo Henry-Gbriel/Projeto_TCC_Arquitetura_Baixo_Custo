@@ -20,8 +20,7 @@ api/app/
   main.py          rotas da API; serve o build do front-end em /
 api/migracoes/    migrações Alembic do PostgreSQL (SQL puro; alembic.ini na raiz)
 frontend/          site "quadra" (React + Vite + TypeScript + Recharts), telas de documento/v1/project-fron-end
-firmware/          MicroPython do ESP32: main.py, regras.py, tela.py (OLED), config_exemplo.py
-firmware_energia/  Arduino do NodeMCU V3 (ESP8266) que lê o PZEM-004T e publica o consumo
+firmware/          MicroPython do ESP32: main.py, regras.py, tela.py (OLED), pzem.py (medidor), config_exemplo.py
 scripts/           extrair_fixtures.py, simulador_no.py e simulador_pzem.py (testes sem hardware)
 tests/             regras, leitor, integração (Postgres+Mosquitto), MicroPython real via Docker
 ```
@@ -97,7 +96,7 @@ compose aceita conexões anônimas (rede de laboratório); veja `infra/mosquitto
 | `tcc/nos/{no_id}/tarefa` | orquestrador → nó, 1 registro por mensagem, sem retain | 1 |
 | `tcc/resultados` | nó → orquestrador | 1 |
 | `tcc/nos/{no_id}/estado` | nó → orquestrador, retido; LWT `offline` | 1 |
-| `tcc/energia/{medidor_id}/leitura` | medidor (ESP8266) → API, a cada ~1 s | 0 |
+| `tcc/energia/{medidor_id}/leitura` | esp32-03 (PZEM) → API, a cada ~1 s | 0 |
 | `tcc/energia/{medidor_id}/estado` | medidor → API, retido; LWT `offline` | 1 |
 
 A tarefa leva `dados` (28 colunas como texto, sem limpeza) e `tipos` (tipo da célula de origem:
@@ -120,16 +119,29 @@ As amostras vão para `medicoes_energia` como o medidor `estimado`, com `simulad
 para dados estimados e medidos. Os valores padrão (3 W, 0,5 W, R$ 0,80/kWh) são **exemplos de configuração**.
 O painel marca tudo como estimativa.
 
-### Medidor físico (NodeMCU V3 + PZEM-004T v3.0), quando instalado
+### Medidor físico PZEM-004T v3.0 no esp32-03
 
-Um PZEM-004T v3.0 (100 A, anel externo) fica na entrada da fonte e mede o cluster inteiro: os três ESP32,
-os displays e as perdas da fonte. Um NodeMCU V3 (ESP8266, firmware Arduino em `firmware_energia/`) lê o
-PZEM a cada segundo e publica:
-- tensão, corrente, potência, energia acumulada, frequência e fator de potência;
-- o estado do alarme e o limite do alarme;
-- o RSSI do Wi-Fi.
+O PZEM é lido pelo próprio **esp32-03** (`firmware/pzem.py`), ativado só com `PZEM_ATIVO = True` no
+`config.py` desse nó. Os outros nós não mudam.
 
-Ligação, gravação e formato da mensagem estão em `firmware_energia/README.md`.
+| PZEM | HW-209 (conversor de nível) | ESP32 |
+| --- | --- | --- |
+| 5V | VB | — (5 V da fonte) |
+| GND | GND | GND (comum) |
+| TX | B → A | GPIO17 (RX da UART2) |
+| RX | B ← A | GPIO16 (TX da UART2) |
+| — | VA (e OE, se a placa tiver) | 3V3 |
+
+- **Não use RX0/TX0** (GPIO3/1): são a serial do USB, usada para gravar e para o REPL.
+- **A leitura** (~40 ms, Modbus-RTU 9600 baud) acontece **só com a fila de tarefas vazia**, entre registros.
+  Ela não entra no `duracao_us`.
+- **Efeito no desempenho:** o esp32-03 fica um pouco mais lento que os outros nós (efeito do observador);
+  cite isso na análise.
+- **Tópicos:** publica em `tcc/energia/pzem-01/leitura`, pela mesma conexão TLS do nó. No painel, ele aparece
+  ao lado do medidor `estimado`.
+- **Medição:** o PZEM-004T v3.0 (100 A, anel externo) fica na entrada da fonte e mede o cluster inteiro:
+  os três ESP32, os displays e as perdas da fonte. Cada leitura traz tensão, corrente, potência, energia
+  acumulada, frequência, fator de potência, alarme e o RSSI do Wi-Fi.
 
 - **Gravação:** a API grava cada leitura em `medicoes_energia` (migração 0004) com o horário de **chegada**,
   o mesmo relógio de `iniciado_em`/`concluido_em` das execuções.
@@ -196,7 +208,6 @@ marcados como `simulado=true` no Silver. O simulador é ferramenta de teste, nã
 - Gold é um conjunto inicial; a definição fina vem após o primeiro ciclo completo.
 - **Energia é estimada, não medida.** O modelo (base + adicional por nó ocupado) não vê a variação real de
   consumo do Wi-Fi e da CPU, e conta como ocupado o tempo de comunicação e o de espera até um timeout.
-- **Medidor físico ainda não testado com o PZEM.** O NodeMCU gravado conectou ao broker por TLS, mas a placa
-  parou de responder antes do teste com o PZEM. A precisão do PZEM de 100 A com
+- **Medidor físico:** testado com o PZEM-004T no esp32-03 (leituras reais chegando à AWS). A precisão do PZEM de 100 A com
   poucos watts depende das espiras no anel. As leituras não têm limpeza automática (~86 mil linhas/dia
   com 1 leitura/s).

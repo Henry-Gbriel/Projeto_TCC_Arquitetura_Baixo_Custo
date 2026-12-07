@@ -1,4 +1,4 @@
-"""Medidor de energia: leituras do PZEM-004T v3.0 (via ESP8266 e MQTT) e energia por execução.
+"""Medidor de energia: leituras do PZEM-004T v3.0 (lido pelo esp32-03 e enviado por MQTT) e energia por execução.
 
 O PZEM fica na entrada da fonte do cluster, então mede os três ESP32, os displays e as perdas da
 fonte juntos. A energia de uma execução é a integral da potência (W) entre iniciado_em e
@@ -6,8 +6,8 @@ concluido_em, pela regra do trapézio sobre as leituras. O contador de energia d
 resolução de 1 Wh, grossa demais para execuções curtas, e só aparece como referência.
 
 Contrato MQTT (prefixo padrão "tcc"):
-  {prefixo}/energia/{medidor_id}/leitura   ESP8266 → API, a cada ~1 s, QoS 0
-  {prefixo}/energia/{medidor_id}/estado    ESP8266 → API, retido; LWT "offline"
+  {prefixo}/energia/{medidor_id}/leitura   esp32-03 → API, a cada ~1 s, QoS 0
+  {prefixo}/energia/{medidor_id}/estado    esp32-03 → API, retido; "offline" quando o nó cai
 
 Sem o medidor físico, o Estimador (alimentado pelo orquestrador) grava amostras simuladas do medidor
 "estimado" na mesma tabela: potência = base + adicional por nó ocupado. Tudo o que vem depois

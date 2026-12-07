@@ -1,6 +1,6 @@
-"""Simulador do medidor de energia (ESP8266 + PZEM-004T) para TESTES sem hardware.
+"""Simulador do medidor de energia (PZEM-004T no esp32-03) para TESTES sem hardware.
 
-Fala o mesmo contrato MQTT do firmware_energia/ e marca tudo com "simulado": true. A potência
+Fala o mesmo contrato MQTT de firmware/pzem.py + main.py e marca tudo com "simulado": true. A potência
 imita o cluster: repouso de ~3 W, que sobe enquanto chegam resultados dos nós em {prefixo}/resultados.
 
     python scripts/simulador_pzem.py                     # sim-pzem, 1 leitura/s

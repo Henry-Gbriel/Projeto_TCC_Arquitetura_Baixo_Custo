@@ -41,7 +41,7 @@ class Orquestrador:
         self.topico_tarefa = p + "/nos/{}/tarefa"
         self.topico_resultados = p + "/resultados"
         self.topico_estado = p + "/nos/+/estado"
-        self.topico_energia_leitura = p + "/energia/+/leitura"   # medidor PZEM (ESP8266)
+        self.topico_energia_leitura = p + "/energia/+/leitura"   # medidor PZEM (no esp32-03)
         self.topico_energia_estado = p + "/energia/+/estado"
         self.cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config.MQTT_CLIENT_ID,
                                    clean_session=True)

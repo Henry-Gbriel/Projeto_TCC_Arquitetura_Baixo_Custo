@@ -22,3 +22,16 @@ def test_regras_no_micropython():
                         "tests/micropython_regras.py"], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "falhas: 0" in r.stdout
+
+
+def test_pzem_no_cpython():
+    r = subprocess.run(["python3", "tests/micropython_pzem.py"], cwd=RAIZ, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "falhas: 0" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.skipif(not _imagem_disponivel(), reason=f"docker/{IMAGEM} indisponível")
+def test_pzem_no_micropython():
+    r = subprocess.run(["docker", "run", "--rm", "-v", f"{RAIZ}:/w", "-w", "/w", IMAGEM,
+                        "tests/micropython_pzem.py"], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "falhas: 0" in r.stdout

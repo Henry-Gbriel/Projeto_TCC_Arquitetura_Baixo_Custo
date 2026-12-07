@@ -19,3 +19,14 @@ OLED_LARGURA = 128
 OLED_ALTURA = 64
 
 BATIMENTO_S = 10             # intervalo de publicação do estado
+
+# Medidor de energia PZEM-004T v3.0 (só no nó que tem o PZEM ligado; nos outros deixe False).
+# Ligação pelo conversor de nível HW-209: TX do PZEM -> B1/A1 -> GPIO16; GPIO17 -> A2/B2 -> RX do PZEM;
+# VA e OE no 3V3, VB no 5 V, GND comum. Não use RX0/TX0 (GPIO3/1): são a serial do USB/REPL.
+PZEM_ATIVO = False
+PZEM_UART = 2
+PZEM_RX = 17                # recebe a resposta do PZEM (PZEM TX -> HW-209 -> GPIO17)
+PZEM_TX = 16                # envia o pedido (GPIO16 -> HW-209 -> PZEM RX)
+PZEM_INTERVALO_MS = 1000     # uma leitura por segundo, só entre registros
+MEDIDOR_ID = "pzem-01"
+ESPIRAS = 1                  # voltas do fio de fase no anel (corrente/potência/energia são divididas por isso)
