@@ -140,7 +140,7 @@ export default function Sobre() {
   return (
     <>
       <Topo
-        links={[["Componentes", "#componentes"], ["Tecnologias", "#tecnologias"], ["Fotos", "#fotos"], ["Equipe", "#equipe"], ["Materiais", "#materiais"], ["Instituição", "#instituicao"]]}
+        links={[["Pitch", "#pitch"], ["Componentes", "#componentes"], ["Tecnologias", "#tecnologias"], ["Fotos", "#fotos"], ["Equipe", "#equipe"], ["Materiais", "#materiais"], ["Instituição", "#instituicao"]]}
         acao={<Link to="/consulta" className="botao primario pequeno">Consultar preço</Link>}
       />
       <main className="conteudo">
@@ -150,6 +150,23 @@ export default function Sobre() {
           <p className="lead" style={{ marginTop: 28 }}>
             O hardware que monta o cluster, as ferramentas gratuitas que sustentam a pilha, os bastidores da construção e quem está por trás dela.
           </p>
+          <div id="pitch" className="cartao" style={{ marginTop: 40, padding: 12 }}>
+            <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 14, overflow: "hidden", background: "var(--fundo-campo)" }}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${CONTEUDO.pitch.youtubeId}?rel=0`}
+                title={CONTEUDO.pitch.titulo}
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+              />
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 6px 4px" }}>
+              <span className="rotulo" style={{ margin: 0 }}>{CONTEUDO.pitch.titulo}</span>
+              <Linkado href={`https://youtu.be/${CONTEUDO.pitch.youtubeId}`}>Assistir no YouTube ↗</Linkado>
+            </div>
+          </div>
         </section>
 
         <Secao id="componentes" numero="001" legenda="hardware" titulo={<>Componentes <em>físicos</em></>}>

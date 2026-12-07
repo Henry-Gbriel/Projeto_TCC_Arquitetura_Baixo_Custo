@@ -44,19 +44,21 @@ export const CONTEUDO = {
     site: "https://www.sp.senac.br/",
   },
   custoPlacas: "[CUSTO DAS PLACAS]",
+  // Vídeo do pitch no YouTube: só o ID (o trecho depois de youtu.be/).
+  pitch: { youtubeId: "xai_UfmMiKI", titulo: "Pitch do projeto" },
   // Arquivos em frontend/public/downloads/. Um arquivo que ainda não existe aparece como "em breve".
   // `capa`: imagem de prévia (em frontend/public/); sem ela, o cartão mostra a sigla do formato.
   materiais: {
     arquivos: [
-      { sigla: "FZZ", titulo: "Circuito no Fritzing", texto: "Protoboard, esquemático e ligações dos três ESP32 com os displays e a fonte.",
+      { sigla: "FZZ", titulo: "Circuito no Fritzing", texto: "Versão final: os três ESP32 com os displays, a fonte e o medidor PZEM-004T ligado pelo conversor HW-209.",
         arquivo: "Projeto-TCC.fzz", acao: "Baixar .fzz", baixar: true, capa: "fotos/circuitoSimulado.jpeg" },
-      { sigla: "PDF", titulo: "Artigo do TCC", texto: "O texto completo: arquitetura, regras de limpeza, experimentos e resultados.",
+      { sigla: "PDF", titulo: "Documento final do TCC", texto: "Versão final completa: arquitetura, regras de limpeza, experimentos e resultados.",
         arquivo: "TCC_HenryGabriel_AUTOR.pdf", acao: "Abrir PDF", baixar: false, capa: "downloads/capas/artigo.png", pagina: true },
       { sigla: "PPTX", titulo: "Apresentação do TCC", texto: "Os 15 slides da apresentação do framework de ETL para a banca.",
         arquivo: "t.pptx", nomeDownload: "Apresentacao_TCC_HenryGabriel.pptx", acao: "Baixar .pptx", baixar: true,
         capa: "downloads/capas/apresentacao.png", pagina: true },
-      { sigla: "PPT", titulo: "Banner do projeto", texto: "O banner do Projeto Final de Engenharia.",
-        arquivo: "bannerFinalEngenharia.ppt", acao: "Baixar .ppt", baixar: true, capa: "downloads/capas/banner.png", pagina: true },
+      { sigla: "PDF", titulo: "Banner do projeto", texto: "Versão final do banner da XIV Semana das Engenharias (A3).",
+        arquivo: "Banner_HenryGabriel.pdf", acao: "Abrir PDF", baixar: false, capa: "downloads/capas/banner.png", pagina: true },
     ],
     repositorio: "https://github.com/Henry-Gbriel/Projeto_TCC_Arquitetura_Baixo_Custo",
   },
@@ -81,19 +83,20 @@ export const CONTEUDO = {
       link: ["Datasheet da LRS-35 (Mean Well)", "https://meanwell.lri.com.br/docs/datasheets/lrs/lrs-35-spec.pdf"],
     },
     {
-      id: "pzem", foto: "foto_pzem.jpg", nome: "Medidor PZEM-004T", qtd: 1, papel: "O medidor",
+      id: "pzem", foto: "foto_pzem.jpeg", nome: "Medidor PZEM-004T", qtd: 1, papel: "O medidor",
       texto: "Fica na entrada da fonte e mede o consumo do cluster inteiro (placas, displays e perdas da fonte). " +
+        "É lido pelo esp32-03 a cada segundo, entre um registro e outro, e as medições vão pelo MQTT. " +
         "O anel preto é o sensor de corrente; com a tensão da tomada, o PZEM calcula a potência e a energia.",
       specs: ["PZEM-004T v3.0 · 100 A, TC externo", "Tensão 80–260 V · 0,1 V", "Potência 0,1 W · energia 1 Wh",
         "Frequência e fator de potência", "Modbus-RTU (TTL, 9600 baud)"],
       link: ["Biblioteca e documentação (PZEM004Tv30)", "https://github.com/mandulaj/PZEM-004T-v30"],
     },
     {
-      id: "nodemcu", foto: "foto_nodemcu.jpg", nome: "NodeMCU V3 (ESP8266)", qtd: 1, papel: "O leitor do medidor",
-      texto: "Lê o PZEM a cada segundo e publica as medições no Mosquitto. A API cruza esses horários com o início " +
-        "e o fim de cada execução para chegar a Wh por execução e Wh por mil registros.",
-      specs: ["ESP8266 · 80 MHz", "Wi-Fi 2,4 GHz", "PZEM em D5/D6 (serial em software)", "Arduino + PubSubClient (MQTT/TLS)"],
-      link: ["Datasheet do ESP8266 (Espressif)", "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"],
+      id: "hw209", foto: "foto_hw209.jpeg", nome: "Conversor de nível HW-209", qtd: 1, papel: "A ponte 3,3 V ↔ 5 V",
+      texto: "Liga o PZEM, que trabalha em 5 V, à UART2 do esp32-03, que só tolera 3,3 V. Converte os dois sentidos " +
+        "da serial: o pedido do ESP32 e a resposta do medidor.",
+      specs: ["TXS0108E · 8 canais bidirecionais", "Lado A 3,3 V (ESP32) · lado B 5 V (PZEM)", "PZEM TX → GPIO17 · GPIO16 → PZEM RX"],
+      link: ["Datasheet do TXS0108E (Texas Instruments)", "https://www.ti.com/lit/ds/symlink/txs0108e.pdf"],
     },
     {
       id: "protoboard", foto: "protoboard.png", nome: "Mini protoboard", qtd: 3, papel: "As ligações",
@@ -105,13 +108,14 @@ export const CONTEUDO = {
   tecnologias: [
     ["Dados · leitura", [["Py", "Python 3.12"], ["Op", "openpyxl (leitura em streaming)"], ["Bs", "Requests + BeautifulSoup (coleta)"]]],
     ["Banco de dados", [["Pg", "PostgreSQL"], ["Al", "Alembic"], ["Ps", "psycopg 3"]]],
-    ["Mensageria · firmware", [["Mq", "Mosquitto (MQTT)"], ["Mp", "MicroPython + umqtt"], ["Ar", "Arduino (ESP8266 + PZEM)"]]],
+    ["Mensageria · firmware", [["Mq", "Mosquitto (MQTT)"], ["Mp", "MicroPython + umqtt"], ["Mb", "Modbus-RTU (PZEM)"]]],
     ["API", [["Fa", "FastAPI + Uvicorn"]]],
     ["Front-end", [["Re", "React + Vite"], ["Ts", "TypeScript"], ["Rc", "Recharts"]]],
     ["Infraestrutura", [["Dc", "Docker Compose"], ["Gh", "GitHub"], ["Ub", "Ubuntu Linux"]]],
   ] as [string, [string, string][]][],
   // [arquivo, legenda, enquadramento opcional (CSS object-position)]. A primeira é a foto grande.
   fotos: [
+    ["versao_final_projeto.jpeg", "Versão final: os três nós com OLED, a fonte, o medidor PZEM-004T e o conversor HW-209", "center 40%"],
     ["foto_projeto.jpg", "O cluster montado na placa gravada a laser", "center 30%"],
     ["foto_principal.jpeg", "O cluster na máquina de gravação a laser", "center 62%"],
     ["circuitoSimulado.jpeg", "O circuito simulado no Fritzing"],
